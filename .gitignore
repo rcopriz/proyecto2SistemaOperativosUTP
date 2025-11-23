@@ -1,0 +1,6 @@
+
+# Código de la aplicación
+app/
+
+# Datos persistentes de la base de datos
+db_data/
