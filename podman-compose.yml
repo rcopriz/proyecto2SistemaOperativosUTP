@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  mariadb:
+    image: mariadb:10.6
+    container_name: mariadb
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - ./db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+  php-fpm:
+    image: php:7.4-fpm
+    container_name: php-fpm
+    restart: always
+    depends_on:
+      - mariadb
+    volumes:
+      - ./app:/var/www/html
+      - ./php.ini:/usr/local/etc/php/conf.d/custom.ini
+    command: >
+      bash -c "docker-php-ext-install mysqli && php-fpm"
+
+  nginx:
+    #image: nginx:latest
+    build: .
+    container_name: nginx
+    restart: always
+    depends_on:
+      - php-fpm
+    ports:
+      - "8080:80"
+    volumes:
+      #- ./app:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      
+  proxy:
+    # Indica a Podman/Docker que construya la imagen usando el Dockerfile en este directorio
+    build: proxyDockerfile/.
+    # Mapea el puerto 80 del host (tu máquina) al puerto 80 del contenedor
+    restart: always
+    depends_on:
+      - php-fpm
+    ports:
+      - "80:80"
+    # Nombre para el contenedor
+    container_name: auth_proxy
+    
+networks:
+  default:
+    name: appnet
+
